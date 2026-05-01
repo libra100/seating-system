@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>膳食座位管理系統 | GitHub Pages 版</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 React, ReactDOM, Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 載入 Lucide 圖示庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @media print {
+            @page { size: A4 portrait; margin: 1cm; }
+            body { background: white !important; }
+            .print-hide { display: none !important; }
+            .table-card { border: 1px solid #000 !important; box-shadow: none !important; break-inside: avoid; margin-bottom: 30px !important; }
+            .seat-btn { border: 1.5px solid #000 !important; font-size: 11pt !important; background: white !important; color: black !important; }
+            .veg-badge { border: 1px solid #000 !important; color: #000 !important; background: #f0f0f0 !important; font-weight: bold; }
+            .print-header { display: block !important; margin-bottom: 25px; border-bottom: 2px solid black; padding-bottom: 10px; }
+            .table-label { color: black !important; text-decoration: underline; }
+        }
+        .print-header { display: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Icon = ({ name, className }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} className={className}></i>;
+        };
+
+        const mealData = [
+          { date: "5/2", meal: "總部早餐", reg: ["官泰佑"], veg: [], total: 1 },
+          { date: "5/2", meal: "總部晚餐", reg: ["劉兆康", "官泰佑", "張育甄", "劉紀梅"], veg: ["陳彥伶", "陳致瑋", "吳庭伊"], total: 7 },
+          { date: "5/3", meal: "總部早餐", reg: ["劉兆康", "官泰佑", "張育甄", "劉紀梅"], veg: ["陳彥伶", "陳致瑋", "吳庭伊"], total: 7 },
+          { date: "5/3", meal: "總部午餐", reg: ["劉兆康", "官泰佑", "張育甄", "陳彥伶", "陳致瑋", "劉紀梅", "吳庭伊"], veg: [], total: 7 },
+          { date: "5/3", meal: "總部晚餐", reg: ["劉紀梅"], veg: ["陳致瑋", "吳庭伊"], total: 3 },
+          { 
+            date: "5/4", 
+            meal: "總部早餐", 
+            reg: ["劉紀梅", "王譜博", "曾國儀", "王淑卿", "吳東燦", "葉鎮東", "張榕丞", "張詠喆", "黎緯", "梁均照", "黃仕聰", "Canglah Lahok", "吳聰慧", "陳名美", "陳惠香", "張羽萱", "孫伊瑾", "林淑照", "黃于恩", "林星的", "陳亭妙", "莊少玲", "以莉高露", "高橋佐代子", "林桂美", "湯裕源", "林瑞斌", "鄭瑋德", "沈志杰", "娣樂伏", "金冠宇", "陳煜廷", "陳虹霓", "陳張琬蒨", "吳菱瞳", "林靜汝", "李瓊霞", "張宛茜", "鄭名桓", "林承彤", "鍾翊嘉", "羅佩陵", "周信妏", "陳沄希", "金玥樂", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "黎穎", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "陳惠雯", "陳佳璟", "陳欣欣", "蘇素秋", "陳玉鶯", "黃凰慈", "高橋真理子"], 
+            veg: ["何承宗", "林桂平", "陳致瑋", "鄭皓文", "劉曼恩", "徐家綺", "徐艷玉", "林均霑", "吳庭伊", "李秀", "李怜慧", "陳明明", "劉紀明", "姚字丞", "劉天魁", "張妤農", "黃淑娟"],
+            total: 83 
+          },
+          { 
+            date: "5/4", 
+            meal: "總部午餐", 
+            reg: ["陳煜明", "黎恩", "劉紀梅", "吳東燦", "葉鎮東", "張榕丞", "張詠喆", "黎緯", "梁均照", "黃仕聰", "Canglah Lahok", "吳聰慧", "陳名美", "陳惠香", "張羽萱", "孫伊瑾", "林淑照", "黃于恩", "林星的", "陳亭妙", "莊少玲", "以莉高露", "高橋佐代子", "湯裕源", "林瑞斌", "鄭瑋德", "沈志杰", "金冠宇", "陳玉鶯", "娣樂伏", "陳煜廷", "陳虹霓", "陳張琬蒨", "吳菱瞳", "徐家綺", "林靜汝", "李瓊霞", "張宛茜", "徐艷玉", "鄭名桓", "林均霑", "林承彤", "李秀", "鍾翊嘉", "羅佩陵", "周信妏", "李怜慧", "陳沄希", "陳明明", "金玥樂", "劉紀明", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "姚字丞", "楊宗珉", "黎穎", "劉天魁", "張妤農", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "黃淑娟", "陳惠雯", "劉曼恩", "陳岱琪", "小田千惠", "小田容平", "鄭皓文", "陳佳璟", "陳欣欣", "王譜博", "曾國儀", "王淑卿", "林美", "蘇素秋", "黃凰慈"], 
+            veg: ["陳致瑋", "吳庭伊", "何承宗", "林桂平", "徐家綺", "徐艷玉", "林均霑", "李秀", "李怜慧", "陳明明", "劉紀明", "姚字丞", "劉天魁", "張妤農", "黃淑娟", "劉曼恩", "鄭皓文"],
+            total: 88 
+          },
+          {
+            date: "5/4",
+            meal: "飯店晚餐",
+            reg: ["岡田老師", "松下老師", "黎老師", "黃老師", "松下佳代", "陳煜明", "黎恩", "劉紀梅", "葉鎮東", "黃仕聰", "陳佳璟", "陳欣欣", "王譜博", "曾國儀", "王淑卿", "陳名美", "孫伊瑾", "陳亭妙", "莊少玲", "湯裕源", "林瑞斌", "鄭瑋德", "沈志杰", "金冠宇", "陳岱琪", "陳煜廷", "陳虹霓", "陳張琬蒨", "吳菱瞳", "林靜汝", "李瓊霞", "張宛茜", "鄭名桓", "林承彤", "鍾翊嘉", "羅佩陵", "周信妏", "陳沄希", "金玥樂", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "黎穎", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "陳惠雯", "吳東燦", "林桂美", "蘇素秋", "Canglah Lahok", "林淑照", "黃凰慈"],
+            veg: ["林桂平", "陳致瑋", "鄭皓文", "徐家綺", "劉曼恩", "徐艷玉", "林均霑", "吳庭伊", "李秀", "李怜慧", "陳明明", "劉紀明", "姚字丞", "劉天魁", "張妤農", "黃淑娟"],
+            total: 76
+          },
+          {
+            date: "5/5",
+            meal: "魚仙午餐",
+            reg: ["岡田老師", "松下老師", "黎老師", "黃老師", "陳煜明", "黎恩", "劉紀梅", "葉鎮東", "陳佳璟", "陳欣欣", "王譜博", "曾國儀", "王淑卿", "陳名美", "孫伊瑾", "陳亭妙", "湯裕源", "林瑞斌", "陳岱琪", "鄭瑋德", "沈志杰", "金冠宇", "陳煜廷", "陳虹霓", "陳張琬蒨", "吳菱瞳", "林靜汝", "李瓊霞", "張宛茜", "鄭名桓", "林承彤", "鍾翊嘉", "羅佩陵", "周信妏", "陳沄希", "金玥樂", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "黎穎", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "陳惠雯", "吳東燦", "林桂美", "蘇素秋", "Canglah Lahok", "林淑照", "劉紀明", "劉天魁", "黃仕聰", "莊少玲", "黃凰慈"],
+            veg: ["林桂平", "陳致瑋", "鄭皓文", "徐家綺", "黃淑娟", "徐艷玉", "林均霑", "吳庭伊", "李秀", "李怜慧", "陳明明", "姚字丞", "張妤農"],
+            total: 75
+          },
+          {
+            date: "5/6",
+            meal: "總部午餐",
+            reg: ["陳彥宏", "陳煜明", "黎恩", "劉紀梅", "王譜博", "曾國儀", "王淑卿", "湯裕源", "林瑞斌", "松下和生", "鄭瑋德", "沈志杰", "金冠宇", "陳煜廷", "陳虹霓", "陳張琬蒨", "吳菱瞳", "林靜汝", "李瓊霞", "張宛茜", "鄭名桓", "林承彤", "鍾翊嘉", "羅佩陵", "周信妏", "陳沄希", "金玥樂", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "黎穎", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "陳惠雯", "吳東燦", "林桂美", "蘇素秋", "陳亭妙", "Canglah Lahok", "林淑照", "黃仕聰", "莊少玲"],
+            veg: ["林桂平", "陳致瑋", "鄭皓文", "徐家綺", "劉曼恩", "徐艷玉", "林均霑", "吳庭伊", "李秀", "李怜慧", "陳明明", "劉紀明", "姚字丞", "劉天魁", "張妤農", "黃淑娟"],
+            total: 66
+          },
+          {
+            date: "5/7",
+            meal: "總部午餐",
+            reg: ["陳煜明", "黎恩", "王譜博", "曾國儀", "王淑卿", "吳明達", "林宇文", "吳俊安", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "黎穎", "簡素霞", "邱愛惠", "李熱華", "莊秀英", "蕭惠婷", "劉畇萱", "陳惠雯", "林桂美", "蘇素秋", "Canglah Lahok", "林淑照"],
+            veg: ["劉紀明", "姚字丞", "劉天魁", "張妤農", "黃淑娟", "劉曼恩"],
+            total: 30
+          },
+          {
+            date: "5/10",
+            meal: "總部早餐",
+            reg: ["王譜博", "曾國儀", "王淑卿", "吳明達", "林宇文", "蔡松恩", "楊升立", "趙隆德", "楊宗珉", "簡素霞", "邱愛惠", "李瓊華", "莊秀英", "蕭惠婷", "劉畇萱", "黃仕聰", "孫伊瑾", "林淑照", "陳亭妙", "莊少玲", "Canglah Lahok", "黎恩", "吳俊安", "黎穎", "陳惠雯", "蘇素秋", "黃凰慈"],
+            veg: ["姚字丞", "張妤農", "黃淑娟", "劉紀明", "劉天魁", "劉曼恩"],
+            total: 33
+          },
+          {
+            date: "5/11",
+            meal: "總部早餐",
+            reg: ["王譜博", "曾國儀", "王淑卿", "吳明達", "蔡松恩", "趙隆德", "楊宗珉", "簡素霞", "邱愛惠", "李瓊華", "蕭惠婷", "劉畇萱", "黃仕聰", "林淑照", "楊升立", "陳亭妙", "莊少玲", "黎恩", "黎穎", "陳惠雯", "Canglah Lahok", "吳俊安", "蘇素秋"],
+            veg: ["姚字丞", "張妤農"],
+            total: 25
+          }
+        ];
+
+        function App() {
+            const [selectedMealIdx, setSelectedMealIdx] = useState(5); 
+            const [currentSeating, setCurrentSeating] = useState([]);
+            const [selectedSeatId, setSelectedSeatId] = useState(null);
+
+            useEffect(() => {
+                const current = mealData[selectedMealIdx] || mealData[0];
+                const baseList = [
+                    ...current.reg.map(name => ({ name, type: '葷' })),
+                    ...current.veg.map(name => ({ name, type: '素' }))
+                ];
+                const tableCount = Math.ceil(baseList.length / 12);
+                const fullList = [...baseList];
+                while (fullList.length < tableCount * 12) fullList.push(null);
+                setCurrentSeating(fullList);
+                setSelectedSeatId(null);
+            }, [selectedMealIdx]);
+
+            const handleSeatClick = (index) => {
+                if (selectedSeatId === null) {
+                    setSelectedSeatId(index);
+                } else if (selectedSeatId === index) {
+                    setSelectedSeatId(null);
+                } else {
+                    const newSeating = [...currentSeating];
+                    const temp = newSeating[selectedSeatId];
+                    newSeating[selectedSeatId] = newSeating[index];
+                    newSeating[index] = temp;
+                    setCurrentSeating(newSeating);
+                    setSelectedSeatId(null);
+                }
+            };
+
+            const handlePrint = () => {
+                window.focus();
+                window.print();
+            };
+
+            const currentMeal = mealData[selectedMealIdx] || mealData[0];
+            const tables = Array.from({ length: Math.ceil(currentSeating.length / 12) }, (_, i) => currentSeating.slice(i * 12, (i + 1) * 12));
+
+            return (
+                <div className="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800">
+                    <div className="max-w-6xl mx-auto">
+                        <header className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 print-hide">
+                            <div>
+                                <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
+                                    <Icon name="utensils" className="text-indigo-600" />
+                                    膳食座位管理系統
+                                </h1>
+                                <p className="text-slate-500 mt-1">GitHub Pages 線上版本</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200 flex items-center gap-2">
+                                    <Icon name="calendar" className="w-5 h-5 text-indigo-500 ml-2" />
+                                    <select className="bg-transparent border-none outline-none focus:ring-0 cursor-pointer pr-8 font-medium" value={selectedMealIdx} onChange={(e) => setSelectedMealIdx(parseInt(e.target.value))}>
+                                        {mealData.map((m, idx) => <option key={idx} value={idx}>{m.date} - {m.meal} ({m.total}人)</option>)}
+                                    </select>
+                                </div>
+                                <button onClick={handlePrint} className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white bg-indigo-600 shadow-lg hover:bg-indigo-700 active:scale-95 transition-all">
+                                    <Icon name="printer" className="w-5 h-5" />
+                                    列印此頁
+                                </button>
+                            </div>
+                        </header>
+
+                        <div className="print-header text-center">
+                            <h1 className="text-3xl font-bold uppercase">{currentMeal.date} {currentMeal.meal} 座位圖</h1>
+                            <div className="flex justify-between mt-2 font-medium">
+                                <span>用餐總人數：{currentMeal.total} 位</span>
+                                <span>線上版列印日期：{new Date().toLocaleDateString()}</span>
+                            </div>
+                        </div>
+
+                        <div className={`mb-6 p-4 rounded-xl border flex items-center justify-between transition-all duration-300 print-hide ${selectedSeatId !== null ? 'bg-indigo-50 border-indigo-200 shadow-md translate-y-[-4px]' : 'bg-slate-100 border-slate-200 opacity-60'}`}>
+                            <div className="flex items-center gap-3">
+                                <Icon name="move" className={`w-5 h-5 ${selectedSeatId !== null ? 'text-indigo-600' : 'text-slate-400'}`} />
+                                <p className={`font-bold ${selectedSeatId !== null ? 'text-indigo-900' : 'text-slate-600'}`}>
+                                    {selectedSeatId !== null ? `已選取：${currentSeating[selectedSeatId]?.name || '空位'}` : '點擊兩人名可互換位置，調整後再列印'}
+                                </p>
+                            </div>
+                            {selectedSeatId !== null && <button onClick={() => setSelectedSeatId(null)} className="text-xs font-bold text-indigo-600 bg-white px-3 py-1 rounded-full border border-indigo-200">取消</button>}
+                        </div>
+
+                        <div className="space-y-10 pb-20">
+                            {tables.map((tableMembers, tableIdx) => {
+                                const tableOffset = tableIdx * 12;
+                                const SeatItem = ({ member, index }) => (
+                                    <div onClick={() => handleSeatClick(index)} className={`seat-btn h-14 md:h-20 rounded-lg border-2 flex flex-col items-center justify-center text-sm md:text-base font-bold p-1 text-center transition-all relative cursor-pointer
+                                        ${selectedSeatId === index ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-200' : 'border-slate-200 bg-white'}
+                                        ${!member ? 'bg-slate-50 border-dashed border-slate-300 text-slate-400' : ''}
+                                        ${selectedSeatId !== index && member?.type === '素' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ''}
+                                    `}>
+                                        <span>{member?.name || ''}</span>
+                                        {member?.type === '素' && <span className="veg-badge text-[10px] bg-emerald-600 text-white px-1.5 rounded mt-1">素食</span>}
+                                    </div>
+                                );
+
+                                return (
+                                    <div key={tableIdx} className="table-card bg-white p-6 rounded-2xl shadow-sm border border-slate-200 relative overflow-hidden">
+                                        <h2 className="text-xl font-bold mb-6 text-indigo-700 flex items-center gap-2 table-label">
+                                            <span className="bg-indigo-600 text-white w-8 h-8 rounded flex items-center justify-center text-sm print:bg-black">{tableIdx + 1}</span>
+                                            第 {tableIdx + 1} 組 (12人雙併桌)
+                                        </h2>
+                                        <div className="flex flex-col md:flex-row gap-2">
+                                            {[0, 1].map(sideIdx => (
+                                                <div key={sideIdx} className="flex-1 bg-slate-50 rounded-lg p-3 border border-slate-200 relative">
+                                                    <div className={`absolute -top-3 ${sideIdx === 0 ? 'left-4' : 'right-4'} bg-white px-2 text-[10px] font-bold text-slate-400`}>{sideIdx === 0 ? '左桌 (A)' : '右桌 (B)'}</div>
+                                                    <div className="grid grid-cols-3 gap-2 mb-8">
+                                                        {[0, 1, 2].map(i => <SeatItem key={i} index={tableOffset + (sideIdx * 6) + i} member={tableMembers[(sideIdx * 6) + i]} />)}
+                                                    </div>
+                                                    <div className="h-2.5 bg-slate-300 rounded-full mb-8"></div>
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        {[3, 4, 5].map(i => <SeatItem key={i} index={tableOffset + (sideIdx * 6) + i} member={tableMembers[(sideIdx * 6) + i]} />)}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
